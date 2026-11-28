@@ -39,3 +39,38 @@ export async function registerAndVerify(
   await page.goto(await getVerificationPath(user.email));
   await expect(page.getByText('Conta confirmada!')).toBeVisible();
 }
+
+export const API_URL = process.env.E2E_API_URL ?? 'http://api:3001';
+
+// Registra, confirma o e-mail, loga e abre `path`.
+export async function loginAndGoto(
+  page: Page,
+  user: { email: string; username: string },
+  path: string,
+) {
+  await registerAndVerify(page, user);
+  await login(page, user.email, PASSWORD);
+  await page.waitForURL(/\/matches$/);
+  await page.goto(path);
+}
+
+export async function getToken(page: Page): Promise<string> {
+  const token = await page.evaluate(() =>
+    localStorage.getItem('moviematch:auth_token'),
+  );
+  if (!token) throw new Error('Sem token: usuário não está logado');
+  return token;
+}
+
+// Avalia um filme direto na API (não depende do TMDB).
+export async function seedRating(
+  page: Page,
+  movieId: number,
+  value: 1 | 2 | 3 | 4 | 5,
+) {
+  const res = await page.request.put(`${API_URL}/movies/${movieId}/rating`, {
+    headers: { Authorization: `Bearer ${await getToken(page)}` },
+    data: { value },
+  });
+  expect(res.ok()).toBeTruthy();
+}

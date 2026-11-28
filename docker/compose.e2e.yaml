@@ -3,6 +3,7 @@ services:
   api:
     environment:
       WWW_URL: http://www:3000
+      TMDB_READ_ACCESS_TOKEN: e2e-dummy
     ports: !reset []
     healthcheck:
       test:
