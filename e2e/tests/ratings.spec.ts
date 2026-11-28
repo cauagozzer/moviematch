@@ -54,7 +54,7 @@ test('o toast pode ser fechado', async ({ page }) => {
   await page.getByRole('button', { name: 'Enviar avaliação' }).click();
   await expect(page.getByRole('status')).toBeVisible();
   await page.getByRole('button', { name: 'Fechar mensagem' }).click();
-  await expect(page.getByRole('status')).toHaveCount(0);
+  await expect(page.getByRole('status')).toHaveCount(0, { timeout: 1000 });
 });
 
 const ratingUrl = (url: URL) => url.pathname === '/movies/603/rating';
@@ -84,17 +84,19 @@ test('falha ao carregar a avaliação mostra erro e permite tentar de novo', asy
   page,
 }) => {
   await loginAndGoto(page, newUser(), '/movies/603');
-  await page.route(
-    (url) => url.pathname === '/movies/603/rating',
-    (route) => route.fulfill({ status: 500, json: { message: 'erro' } }),
-  );
+  const broken = (route: import('@playwright/test').Route) =>
+    route.fulfill({ status: 500, json: { message: 'erro' } });
+  await page.route(ratingUrl, broken);
   await page.reload();
   await expect(page.locator('.rating-error')).toHaveText(
     'Não foi possível carregar sua avaliação.',
   );
+  await page.unroute(ratingUrl, broken);
+  await page.getByRole('button', { name: 'Tentar novamente' }).click();
   await expect(
-    page.getByRole('button', { name: 'Tentar novamente' }),
+    page.getByRole('button', { name: 'Enviar avaliação' }),
   ).toBeVisible();
+  await expect(page.locator('.rating-error')).toHaveCount(0);
 });
 
 test('histórico vazio convida a explorar filmes', async ({ page }) => {
@@ -128,6 +130,9 @@ test('histórico lista as avaliações da mais recente para a mais antiga', asyn
     'href',
     '/movies/603',
   );
+  // TMDB indisponível (token dummy): o título cai no fallback.
+  await expect(items.nth(0)).toContainText('Filme #27205');
+  await expect(items.nth(1)).toContainText('Filme #603');
 
   // Reavaliar o mais antigo (via API) o move para o topo.
   await seedRating(page, 603, 4);

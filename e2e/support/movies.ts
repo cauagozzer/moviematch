@@ -1,4 +1,5 @@
 import type { Page } from '@playwright/test';
+import { API_URL } from './user';
 
 export type MockMovie = {
   id: number;
@@ -14,7 +15,7 @@ export async function mockMovies(
   opts: { status?: number } = {},
 ) {
   await page.route(
-    (url) => url.host === 'api:3001' && url.pathname === '/movies',
+    (url) => url.host === new URL(API_URL).host && url.pathname === '/movies',
     (route) => {
       if (opts.status)
         return route.fulfill({

@@ -14,6 +14,11 @@ test('página de matches carrega após o login', async ({ page }) => {
   ).toBeVisible();
 });
 
+test('/matches sem login volta para /', async ({ page }) => {
+  await page.goto('/matches');
+  await expect(page).toHaveURL(/\/$/);
+});
+
 test('menu leva a Buscar e Histórico', async ({ page }) => {
   await loginAndGoto(page, newUser(), '/matches');
   await page.getByRole('link', { name: 'Buscar' }).click();
@@ -40,9 +45,12 @@ test('GET /affinity encontra quem avaliou os mesmos filmes igual', async ({
     await seedRating(page, 27205, 4);
   }
 
-  const res = await a.request.get(`${API_URL}/affinity?minSharedMovies=2`, {
-    headers: { Authorization: `Bearer ${await getToken(a)}` },
-  });
+  const res = await a.request.get(
+    `${API_URL}/affinity?minSharedMovies=2&limit=100`,
+    {
+      headers: { Authorization: `Bearer ${await getToken(a)}` },
+    },
+  );
   expect(res.ok()).toBeTruthy();
   const match = (await res.json()).find(
     (m: { username: string }) => m.username === userB.username,
