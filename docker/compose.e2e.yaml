@@ -3,6 +3,7 @@ services:
   api:
     environment:
       WWW_URL: http://www:3000
+      TMDB_READ_ACCESS_TOKEN: e2e-dummy
     ports: !reset []
     healthcheck:
       test:
@@ -35,7 +36,7 @@ services:
   e2e:
     image: mcr.microsoft.com/playwright:v1.65.1-noble
     working_dir: /e2e
-    command: sh -c "npm ci && npx playwright test"
+    command: sh -c "npm ci && npx playwright test ${E2E_ARGS:-}"
     volumes: ['../e2e:/e2e', 'e2e_node_modules:/e2e/node_modules']
     depends_on:
       api: { condition: service_healthy }
