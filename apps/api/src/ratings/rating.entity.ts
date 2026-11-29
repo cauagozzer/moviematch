@@ -4,9 +4,15 @@ export class Rating {
     readonly userId: string,
     readonly movieId: number,
     readonly value: number,
+    readonly comment: string | null = null,
+    readonly updatedAt: Date = new Date(),
   ) {}
 
   toPublic() {
-    return { movieId: this.movieId, value: this.value };
+    return {
+      movieId: this.movieId,
+      value: this.value,
+      comment: this.comment,
+    };
   }
 }

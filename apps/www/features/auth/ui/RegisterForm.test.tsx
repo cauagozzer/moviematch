@@ -133,6 +133,29 @@ describe('RegisterForm', () => {
     expect(screen.getByLabelText(/Senha/)).toHaveFocus();
   });
 
+  it('400 com issues do zod dentro de `message` (formato real da API) mostra no campo', async () => {
+    vi.mocked(register).mockRejectedValue(
+      httpError(400, {
+        message: [
+          {
+            path: ['password'],
+            message: 'A senha deve conter pelo menos uma letra maiúscula',
+          },
+        ],
+        error: 'Bad Request',
+        statusCode: 400,
+      }),
+    );
+    render(<RegisterForm />);
+    await fill('a@b.co', 'abc', 'senha@1234');
+
+    expect(
+      await screen.findByText(
+        'A senha deve conter pelo menos uma letra maiúscula',
+      ),
+    ).toBeInTheDocument();
+  });
+
   it('400 sem campo conhecido vira alerta geral', async () => {
     vi.mocked(register).mockRejectedValue(
       httpError(400, [{ path: [], message: 'Dados inválidos' }]),

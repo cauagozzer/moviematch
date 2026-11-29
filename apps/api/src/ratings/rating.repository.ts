@@ -4,7 +4,9 @@ import { PrismaService } from '../prisma/prisma.service';
 import { Rating } from './rating.entity';
 
 const toEntity = (row: RatingRow) =>
-  new Rating(row.userId, row.movieId, row.value);
+  new Rating(row.userId, row.movieId, row.value, row.comment, row.updatedAt);
+
+export type RatingData = { value: number; comment?: string | null };
 
 // Filmes avaliados em comum com outro usuário, já agregados no banco.
 export type SharedRatings = {
@@ -29,13 +31,27 @@ export class RatingRepository {
     return row ? toEntity(row) : null;
   }
 
-  async upsert(userId: string, movieId: number, value: number) {
+  async upsert(userId: string, movieId: number, data: RatingData) {
     const row = await this.prisma.rating.upsert({
       where: { userId_movieId: { userId, movieId } },
-      update: { value },
-      create: { userId, movieId, value },
+      update: data,
+      create: { userId, movieId, ...data },
     });
     return toEntity(row);
+  }
+
+  async update(userId: string, movieId: number, data: Partial<RatingData>) {
+    const row = await this.prisma.rating.update({
+      where: { userId_movieId: { userId, movieId } },
+      data,
+    });
+    return toEntity(row);
+  }
+
+  async delete(userId: string, movieId: number) {
+    await this.prisma.rating.delete({
+      where: { userId_movieId: { userId, movieId } },
+    });
   }
 
   // Só carrega quem tem ao menos `minShared` filmes em comum (nota 1..5 => diferença máx. 4).
@@ -53,5 +69,15 @@ export class RatingRepository {
       WHERE r."userId" <> ${userId}
       GROUP BY r."userId", u."username"
       HAVING COUNT(*) >= ${minShared}`);
+  }
+
+  // Mais recentes primeiro; `take` evita disparar centenas de chamadas ao TMDB.
+  async findByUser(userId: string, take: number) {
+    const rows = await this.prisma.rating.findMany({
+      where: { userId },
+      orderBy: { updatedAt: 'desc' },
+      take,
+    });
+    return rows.map(toEntity);
   }
 }
