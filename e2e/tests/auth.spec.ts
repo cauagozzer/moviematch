@@ -171,9 +171,7 @@ test('validação do cadastro', async ({ page }) => {
   await expect(page.getByText('Use apenas letras, números e _')).toBeVisible();
 });
 
-// Bug conhecido: a API devolve os issues do zod em `{ message: [...] }`, mas o
-// RegisterForm só trata `res.data` como array; o usuário não vê o motivo.
-test.fixme('senha sem maiúscula mostra o erro da API', async ({ page }) => {
+test('senha sem maiúscula mostra o erro da API', async ({ page }) => {
   await register(page, newUser(), 'senha@1234');
   await expect(
     page.getByText('A senha deve conter pelo menos uma letra maiúscula'),

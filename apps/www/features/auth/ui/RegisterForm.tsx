@@ -51,6 +51,15 @@ function Field({
   );
 }
 
+type Issue = { path?: unknown[]; message?: string };
+
+function zodIssues(data: unknown): Issue[] | null {
+  const list = Array.isArray(data)
+    ? data
+    : (data as { message?: unknown } | undefined)?.message;
+  return Array.isArray(list) ? list : null;
+}
+
 export function RegisterForm() {
   const router = useRouter();
   const [errors, setErrors] = useState<RegisterErrors>({});
@@ -94,9 +103,9 @@ export function RegisterForm() {
           setFormError(
             res.data?.message || 'Algo deu errado. Tente novamente.',
           );
-      } else if (res?.status === 400 && Array.isArray(res.data)) {
-        // issues do zod: mostra a primeira, no campo quando houver
-        const { path, message } = res.data[0] ?? {};
+      } else if (res?.status === 400 && zodIssues(res.data)) {
+        // issues do zod (o Nest os devolve em `message`): mostra a primeira, no campo quando houver
+        const { path, message } = zodIssues(res.data)![0] ?? {};
         const field = path?.[0];
         if (field === 'email' || field === 'username' || field === 'password')
           setErrors({ [field]: message });
